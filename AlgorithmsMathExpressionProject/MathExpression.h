@@ -4,13 +4,13 @@
 #include <algorithm>
 #include <stack>
 #include <map>
-#include <vector>
+#include <set>
 #include <cctype>
 
 class MathExpression
 {
 	std::string infixExpression;
-	std::string prefixExpression;
+	std::string postfixExpression;
 
 	std::string openingBrackets{ "({[" };
 	std::string closingBrackets{ ")}]" };
@@ -21,9 +21,9 @@ class MathExpression
 
 	std::map<std::string, double> variables;
 
-	std::vector<std::string> functions
+	std::set<std::string> functions
 	{
-		"sin", "cos", "tg", "ctg", "sqrt"
+		"sin", "cos", "tg", "sqrt"
 	};
 
 public:
@@ -35,11 +35,13 @@ public:
 	void InfixExpression(std::string infixExpression);
 	void InfixExpression(const char* infixExpression);
 
+	std::string PostfixExpression() const;
+
 	double& operator[](const char* varName);
 	double& operator[](std::string varName);
 
 	size_t CheckedBrackets();
-	void InfixCreate();
+	void PostfixCreate();
 
 };
 

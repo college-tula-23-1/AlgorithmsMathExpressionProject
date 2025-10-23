@@ -24,6 +24,11 @@ void MathExpression::InfixExpression(const char* infixExpression)
 	this->InfixExpression(std::string(infixExpression));
 }
 
+std::string MathExpression::PostfixExpression() const
+{
+	return this->postfixExpression;
+}
+
 double& MathExpression::operator[](std::string varName)
 {
 	if (!variables.contains(varName))
@@ -77,15 +82,15 @@ size_t MathExpression::CheckedBrackets()
 	return std::string::npos;
 }
 
-void MathExpression::InfixCreate()
+void MathExpression::PostfixCreate()
 {
 	std::stack<std::string> operatorsStack;
 	bool isOperator{ true };
 	bool isMinus{ false };
 
-	for (size_t position{}; position < prefixExpression.length(); position++)
+	for (size_t position{}; position < infixExpression.length(); position++)
 	{
-		char symbol = prefixExpression[position];
+		char symbol = infixExpression[position];
 
 		// space symbols
 		if (isspace(symbol))
@@ -105,7 +110,7 @@ void MathExpression::InfixCreate()
 			while (!operatorsStack.empty()
 				&& openingBrackets.find(operatorsStack.top()) == std::string::npos)
 			{
-				prefixExpression.append(operatorsStack.top());
+				postfixExpression.append(operatorsStack.top());
 				operatorsStack.pop();
 			}
 			operatorsStack.pop();
@@ -124,7 +129,104 @@ void MathExpression::InfixCreate()
 				name.push_back(symbol);
 				symbol = infixExpression[++position];
 			}
+
+			if (this->variables.contains(name))
+			{
+				double value = this->variables[name];
+				postfixExpression.append(std::to_string(value) + "#");
+				isOperator = false;
+			}
+			else
+				operatorsStack.push(name);
+
+			position--;
+			continue;
 		}
+
+		// numbers
+		if (isdigit(symbol) || symbol == '.')
+		{
+			std::string number{ "" };
+			while ((isdigit(symbol)
+					|| symbol == '.'
+					|| tolower(symbol) == 'e')
+				&& position < infixExpression.length())
+			{
+				if (tolower(symbol) == 'e' &&
+					this->infixExpression[position + 1] == '-')
+				{
+					number.push_back(symbol);
+					number.push_back(this->infixExpression[position + 1]);
+					position += 2;
+					symbol = infixExpression[position];
+				}
+				else
+				{
+					number.push_back(symbol);
+					symbol = infixExpression[++position];
+				}
+			}
+			number.push_back('#');
+			this->postfixExpression.append(number);
+			position--;
+			continue;
+		}
+
+		// power operators
+		if (powerOperators.find(symbol) != std::string::npos)
+		{
+			while (!operatorsStack.empty()
+				&& (this->functions.contains(operatorsStack.top()) ||
+					this->powerOperators.find())
+			{
+				postfixExpression.append(operatorsStack.top());
+				operatorsStack.pop();
+			}
+			operatorsStack.push(std::string(1, symbol));
+			isOperator = true;
+			continue;
+		}
+
+		// multiplex operators
+		if (multiplexOperators.find(symbol) != std::string::npos)
+		{
+			while (!operatorsStack.empty()
+				&& additiveOperators.find(operatorsStack.top()) == std::string::npos
+				&& openingBrackets.find(operatorsStack.top()) == std::string::npos)
+			{
+				postfixExpression.append(operatorsStack.top());
+				operatorsStack.pop();
+			}
+			isOperator = true;
+			operatorsStack.push(std::string(1, symbol));
+			continue;
+		}
+
+		// additive operators
+		if (additiveOperators.find(symbol) != std::string::npos)
+		{
+			if (symbol == '-' && isOperator)
+			{
+				postfixExpression.push_back('~');
+				isOperator = false;
+				continue;
+			}
+
+			while (!operatorsStack.empty()
+				&& openingBrackets.find(operatorsStack.top()) == std::string::npos)
+			{
+				postfixExpression.append(operatorsStack.top());
+				operatorsStack.pop();
+			}
+			operatorsStack.push(std::string(1, symbol));
+			isOperator = true;
+		}
+	}
+
+	while (!operatorsStack.empty())
+	{
+		postfixExpression.append(operatorsStack.top());
+		operatorsStack.pop();
 	}
 }
 
